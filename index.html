@@ -1,0 +1,195 @@
+<title>قادة جورجيوس</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@600;700&display=swap">
+<style>
+/* Layout: one centered column — form card on top, live roster table below. RTL. */
+:root{
+  --bg:#f3f1e8;          /* khaki paper */
+  --surface:#fffdf6;
+  --fg:#1f2a22;
+  --muted:#5f6b60;
+  --line:#dcd8c7;
+  --pine:#2f5a3d;        /* scout green */
+  --pine-ink:#ffffff;
+  --scarf:#a8402b;       /* neckerchief red */
+  --tint:#e6ecdf;
+  --display:"Reem Kufi","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141a16;--surface:#1c241f;--fg:#e8ece4;--muted:#9aa79c;--line:#2e3a32;
+  --pine:#6fae82;--pine-ink:#0f1a13;--scarf:#e07a62;--tint:#22302a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a16;--surface:#1c241f;--fg:#e8ece4;--muted:#9aa79c;--line:#2e3a32;
+  --pine:#6fae82;--pine-ink:#0f1a13;--scarf:#e07a62;--tint:#22302a;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding-block:32px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:28px}
+header{display:flex;align-items:center;gap:14px}
+.badge{width:52px;height:52px;flex:none}
+h1{font-family:var(--display);font-size:clamp(1.6rem,4vw,2.1rem);margin:0;line-height:1.2;text-wrap:balance}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+form{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end}
+@media (max-width:620px){form{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.92rem}
+input{font:inherit;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+input[type=tel]{direction:ltr;text-align:right}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px}
+.primary{background:var(--pine);color:var(--pine-ink);font-weight:600;padding:11px 22px;min-height:46px}
+.primary:disabled{opacity:.55;cursor:default}
+.msg{grid-column:1/-1;margin:0;font-size:.92rem;min-height:1.4em}
+.msg.err{color:var(--scarf)} .msg.ok{color:var(--pine)}
+
+.rosterHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+h2{font-family:var(--display);font-size:1.3rem;margin:0}
+.count{display:inline-block;background:var(--tint);color:var(--pine);border-radius:999px;padding:1px 12px;font-size:.9rem;font-weight:600;margin-inline-start:8px;font-variant-numeric:tabular-nums}
+#q{max-width:240px}
+@media (max-width:620px){#q{max-width:none}}
+.tableBox{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.82rem;color:var(--muted);font-weight:600;letter-spacing:.02em;background:var(--tint)}
+tr:last-child td{border-bottom:0}
+td.num{color:var(--muted);font-variant-numeric:tabular-nums;width:3em}
+td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+td.time{color:var(--muted);font-size:.85rem}
+.del{background:none;color:var(--scarf);padding:4px 8px;font-size:.85rem}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.note{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+</style>
+
+<div class="wrap">
+  <header>
+    <svg class="badge" viewBox="0 0 52 52" aria-hidden="true">
+      <circle cx="26" cy="26" r="25" fill="var(--pine)"/>
+      <path d="M26 9c3 5 3 9 0 13-3-4-3-8 0-13Zm0 13c5-3 10-3 14 1-5 2-10 2-14-1Zm0 0c-5-3-10-3-14 1 5 2 10 2 14-1Zm-2 2h4v15h-4z" fill="var(--pine-ink)"/>
+      <path d="M17 38h18" stroke="var(--pine-ink)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>قادة جورجيوس</h1>
+      <p class="sub">اكتب الاسم ورقم الموبايل، وهيظهر في الجدول تحت لكل الناس على طول.</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <form id="f" novalidate>
+      <label for="name">الاسم
+        <input id="name" autocomplete="name" placeholder="مثلاً: يوسف أحمد" required>
+      </label>
+      <label for="phone">رقم الهاتف
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required>
+      </label>
+      <button class="primary" id="go" type="submit">سجّل</button>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+  </section>
+
+  <section>
+    <div class="rosterHead">
+      <h2>اللي سجّلوا<span class="count" id="count">0</span></h2>
+      <input id="q" type="search" placeholder="ابحث بالاسم أو الرقم" aria-label="بحث">
+    </div>
+    <div class="tableBox">
+      <table>
+        <thead><tr><th>#</th><th>الاسم</th><th>رقم الهاتف</th><th>وقت التسجيل</th><th id="actH" hidden></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty">جاري تحميل القائمة…</div>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const form=$("f"), nameI=$("name"), phoneI=$("phone"), go=$("go"), msg=$("msg");
+  const rowsEl=$("rows"), emptyEl=$("empty"), countEl=$("count"), qI=$("q"), note=$("note"), actH=$("actH");
+  let db=null, col=null, list=[], canDelete=false, readOnly=false, loaded=false;
+
+  const AR = s => String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  const cleanPhone = s => { let p=AR(s).replace(/[^\d+]/g,""); if(p.startsWith("+20")) p="0"+p.slice(3); else if(p.startsWith("0020")) p="0"+p.slice(4); return p; };
+  const fmtTime = ms => { try{ return new Date(ms).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } };
+  const say = (t,kind) => { msg.textContent=t; msg.className="msg"+(kind?" "+kind:""); };
+
+  function render(){
+    const q=AR(qI.value.trim()).toLowerCase();
+    const shown = q ? list.filter(r => (r.name||"").toLowerCase().includes(q) || (r.phone||"").includes(q)) : list;
+    countEl.textContent = list.length;
+    actH.hidden = !canDelete;
+    rowsEl.textContent="";
+    shown.forEach((r,i)=>{
+      const tr=document.createElement("tr");
+      const cells=[[String(i+1),"num"],[r.name||"",""],[r.phone||"","phone"],[r.at?fmtTime(r.at):"","time"]];
+      cells.forEach(([t,c])=>{ const td=document.createElement("td"); td.textContent=t; if(c) td.className=c; tr.appendChild(td); });
+      if(canDelete){
+        const td=document.createElement("td"); const b=document.createElement("button");
+        b.className="del"; b.type="button"; b.textContent="حذف";
+        b.addEventListener("click",()=>askDelete(b,r));
+        td.appendChild(b); tr.appendChild(td);
+      }
+      rowsEl.appendChild(tr);
+    });
+    if(!loaded) return;
+    emptyEl.hidden = shown.length>0;
+    emptyEl.textContent = list.length ? "مفيش نتايج للبحث ده." : "لسه محدش سجّل. أول واحد يكتب اسمه فوق.";
+  }
+
+  function askDelete(btn,r){
+    if(btn.dataset.armed){ col.doc(r.id).delete().catch(()=>say("الحذف ما نجحش، جرّب تاني.","err")); return; }
+    btn.dataset.armed="1"; btn.textContent="متأكد؟";
+    setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.armed; btn.textContent="حذف"; } },3000);
+  }
+
+  qI.addEventListener("input",render);
+
+  form.addEventListener("submit", async e=>{
+    e.preventDefault();
+    const name=nameI.value.trim().replace(/\s+/g," ");
+    const phone=cleanPhone(phoneI.value);
+    if(name.length<2){ say("اكتب الاسم الأول.","err"); nameI.focus(); return; }
+    if(!/^0\d{9,10}$/.test(phone) && !/^\+?\d{8,15}$/.test(phone)){ say("رقم الهاتف مش مظبوط. اكتبه كده: 01xxxxxxxxx","err"); phoneI.focus(); return; }
+    if(!col){ say("القائمة لسه مش متاحة، استنى ثواني وجرّب تاني.","err"); return; }
+    if(readOnly){ say("حسابك يقدر يشوف القائمة بس، مش يسجّل. اطلب من صاحب الصفحة صلاحية Contributor.","err"); return; }
+    if(list.some(r=>r.phone===phone)){ say("الرقم ده متسجّل قبل كده.","err"); return; }
+    go.disabled=true; say("جاري التسجيل…");
+    try{
+      await col.add({name,phone,at:Date.now()});
+      form.reset(); nameI.focus(); say("تم التسجيل ✓","ok");
+    }catch(err){
+      if(err && err.code==="invalid_argument"){ readOnly=true; say("حسابك يقدر يشوف القائمة بس، مش يسجّل. اطلب من صاحب الصفحة صلاحية Contributor.","err"); }
+      else if(err && err.code==="quota_exceeded"){ say("القائمة وصلت للحد الأقصى.","err"); }
+      else say("التسجيل ما نجحش، جرّب تاني.","err");
+    }finally{ go.disabled=false; }
+  });
+
+  async function start(){
+    if(!window.claude || !window.claude.use){ loaded=true; emptyEl.textContent="افتح الصفحة من claude.ai علشان القائمة تشتغل."; return; }
+    db = await window.claude.use("db");
+    const user = await window.claude.use("user");
+    if(!db){ loaded=true; emptyEl.hidden=false; emptyEl.textContent="لازم تسجّل دخول على claude.ai علشان تشوف القائمة وتسجّل."; go.disabled=true; return; }
+    if(user){
+      try{ canDelete = !!(await user.canEdit()); }catch(e){}
+      try{ const w = await user.can("data.write"); if(w===false){ readOnly=true; go.disabled=true; note.textContent="عندك صلاحية مشاهدة بس. علشان تسجّل، اطلب من صاحب الصفحة يديك صلاحية Contributor."; } }catch(e){}
+    }
+    col = db.collection("scouts");
+    const timer=setTimeout(()=>{ if(!loaded){ loaded=true; render(); emptyEl.hidden=false; emptyEl.textContent="مش قادرين نوصل للقائمة دلوقتي. اتأكد من النت."; } },10000);
+    col.orderBy("at","asc").onSnapshot(snap=>{
+      list = snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(!snap.metadata.fromCache){ clearTimeout(timer); loaded=true; }
+      if(list.length) loaded=true;
+      render();
+    }, err=>{
+      clearTimeout(timer); loaded=true; render();
+      emptyEl.hidden=false; emptyEl.textContent="القائمة وقفت تتحدث. اعمل refresh للصفحة.";
+    });
+  }
+  start();
+})();
+</script>
