@@ -107,47 +107,52 @@ td.time{color:var(--muted);font-size:.85rem}
 </div>
 
 <script>
+/* ضع هنا رابط الـ Web App بتاع Google Apps Script (بينتهي بـ /exec) */
+const SCRIPT_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+
 (function(){
   const $ = id => document.getElementById(id);
   const form=$("f"), nameI=$("name"), phoneI=$("phone"), go=$("go"), msg=$("msg");
-  const rowsEl=$("rows"), emptyEl=$("empty"), countEl=$("count"), qI=$("q"), note=$("note"), actH=$("actH");
-  let db=null, col=null, list=[], canDelete=false, readOnly=false, loaded=false;
+  const rowsEl=$("rows"), emptyEl=$("empty"), countEl=$("count"), qI=$("q"), note=$("note");
+  let list=[], loaded=false;
+  const ready = /^https:\/\/script\.google\.com\/.+\/exec$/.test(SCRIPT_URL);
 
   const AR = s => String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   const cleanPhone = s => { let p=AR(s).replace(/[^\d+]/g,""); if(p.startsWith("+20")) p="0"+p.slice(3); else if(p.startsWith("0020")) p="0"+p.slice(4); return p; };
-  const fmtTime = ms => { try{ return new Date(ms).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } };
+  const fmtTime = v => { if(!v) return ""; try{ return new Date(v).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } };
   const say = (t,kind) => { msg.textContent=t; msg.className="msg"+(kind?" "+kind:""); };
 
   function render(){
     const q=AR(qI.value.trim()).toLowerCase();
     const shown = q ? list.filter(r => (r.name||"").toLowerCase().includes(q) || (r.phone||"").includes(q)) : list;
     countEl.textContent = list.length;
-    actH.hidden = !canDelete;
     rowsEl.textContent="";
     shown.forEach((r,i)=>{
       const tr=document.createElement("tr");
-      const cells=[[String(i+1),"num"],[r.name||"",""],[r.phone||"","phone"],[r.at?fmtTime(r.at):"","time"]];
-      cells.forEach(([t,c])=>{ const td=document.createElement("td"); td.textContent=t; if(c) td.className=c; tr.appendChild(td); });
-      if(canDelete){
-        const td=document.createElement("td"); const b=document.createElement("button");
-        b.className="del"; b.type="button"; b.textContent="حذف";
-        b.addEventListener("click",()=>askDelete(b,r));
-        td.appendChild(b); tr.appendChild(td);
-      }
+      [[String(i+1),"num"],[r.name||"",""],[r.phone||"","phone"],[fmtTime(r.at),"time"]].forEach(([t,c])=>{
+        const td=document.createElement("td"); td.textContent=t; if(c) td.className=c; tr.appendChild(td);
+      });
       rowsEl.appendChild(tr);
     });
     if(!loaded) return;
     emptyEl.hidden = shown.length>0;
     emptyEl.textContent = list.length ? "مفيش نتايج للبحث ده." : "لسه محدش سجّل. أول واحد يكتب اسمه فوق.";
   }
-
-  function askDelete(btn,r){
-    if(btn.dataset.armed){ col.doc(r.id).delete().catch(()=>say("الحذف ما نجحش، جرّب تاني.","err")); return; }
-    btn.dataset.armed="1"; btn.textContent="متأكد؟";
-    setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.armed; btn.textContent="حذف"; } },3000);
-  }
-
   qI.addEventListener("input",render);
+
+  async function load(){
+    try{
+      const r = await fetch(SCRIPT_URL+"?t="+Date.now());
+      const j = await r.json();
+      if(!j.ok) throw new Error(j.error||"err");
+      list = j.rows.map(x=>({name:String(x.name||""),phone:String(x.phone||""),at:x.at}));
+      loaded=true; note.textContent=""; render();
+    }catch(e){
+      loaded=true; render();
+      if(!list.length){ emptyEl.hidden=false; emptyEl.textContent="مش قادرين نوصل للقائمة دلوقتي. اتأكد من النت."; }
+      else note.textContent="القائمة ممكن تكون مش آخر تحديث.";
+    }
+  }
 
   form.addEventListener("submit", async e=>{
     e.preventDefault();
@@ -155,41 +160,21 @@ td.time{color:var(--muted);font-size:.85rem}
     const phone=cleanPhone(phoneI.value);
     if(name.length<2){ say("اكتب الاسم الأول.","err"); nameI.focus(); return; }
     if(!/^0\d{9,10}$/.test(phone) && !/^\+?\d{8,15}$/.test(phone)){ say("رقم الهاتف مش مظبوط. اكتبه كده: 01xxxxxxxxx","err"); phoneI.focus(); return; }
-    if(!col){ say("القائمة لسه مش متاحة، استنى ثواني وجرّب تاني.","err"); return; }
-    if(readOnly){ say("حسابك يقدر يشوف القائمة بس، مش يسجّل. اطلب من صاحب الصفحة صلاحية Contributor.","err"); return; }
+    if(!ready){ say("الصفحة لسه مش متوصّلة بالـ Google Sheet.","err"); return; }
     if(list.some(r=>r.phone===phone)){ say("الرقم ده متسجّل قبل كده.","err"); return; }
     go.disabled=true; say("جاري التسجيل…");
     try{
-      await col.add({name,phone,at:Date.now()});
-      form.reset(); nameI.focus(); say("تم التسجيل ✓","ok");
-    }catch(err){
-      if(err && err.code==="invalid_argument"){ readOnly=true; say("حسابك يقدر يشوف القائمة بس، مش يسجّل. اطلب من صاحب الصفحة صلاحية Contributor.","err"); }
-      else if(err && err.code==="quota_exceeded"){ say("القائمة وصلت للحد الأقصى.","err"); }
+      const r = await fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({name,phone})});
+      const j = await r.json();
+      if(j.ok){ form.reset(); nameI.focus(); say("تم التسجيل ✓","ok"); list=j.rows?j.rows.map(x=>({name:String(x.name||""),phone:String(x.phone||""),at:x.at})):list; render(); }
+      else if(j.error==="duplicate"){ say("الرقم ده متسجّل قبل كده.","err"); load(); }
       else say("التسجيل ما نجحش، جرّب تاني.","err");
-    }finally{ go.disabled=false; }
+    }catch(err){ say("التسجيل ما نجحش، اتأكد من النت وجرّب تاني.","err"); }
+    finally{ go.disabled=false; }
   });
 
-  async function start(){
-    if(!window.claude || !window.claude.use){ loaded=true; emptyEl.textContent="افتح الصفحة من claude.ai علشان القائمة تشتغل."; return; }
-    db = await window.claude.use("db");
-    const user = await window.claude.use("user");
-    if(!db){ loaded=true; emptyEl.hidden=false; emptyEl.textContent="لازم تسجّل دخول على claude.ai علشان تشوف القائمة وتسجّل."; go.disabled=true; return; }
-    if(user){
-      try{ canDelete = !!(await user.canEdit()); }catch(e){}
-      try{ const w = await user.can("data.write"); if(w===false){ readOnly=true; go.disabled=true; note.textContent="عندك صلاحية مشاهدة بس. علشان تسجّل، اطلب من صاحب الصفحة يديك صلاحية Contributor."; } }catch(e){}
-    }
-    col = db.collection("scouts");
-    const timer=setTimeout(()=>{ if(!loaded){ loaded=true; render(); emptyEl.hidden=false; emptyEl.textContent="مش قادرين نوصل للقائمة دلوقتي. اتأكد من النت."; } },10000);
-    col.orderBy("at","asc").onSnapshot(snap=>{
-      list = snap.docs.map(d=>({id:d.id,...d.data()}));
-      if(!snap.metadata.fromCache){ clearTimeout(timer); loaded=true; }
-      if(list.length) loaded=true;
-      render();
-    }, err=>{
-      clearTimeout(timer); loaded=true; render();
-      emptyEl.hidden=false; emptyEl.textContent="القائمة وقفت تتحدث. اعمل refresh للصفحة.";
-    });
-  }
-  start();
+  if(!ready){ loaded=true; emptyEl.textContent="الصفحة لسه مش متوصّلة بالـ Google Sheet."; return; }
+  load();
+  setInterval(()=>{ if(document.visibilityState==="visible") load(); }, 20000);
 })();
 </script>
